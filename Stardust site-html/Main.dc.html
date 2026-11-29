@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stardust, a hackathon in Dubai</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&amp;family=Young+Serif&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#3d35a1}
+a{color:#f5d565}a:hover{color:#fff3c2}
+.night{height:100vh;height:100dvh;min-height:560px;padding-bottom:calc(38vh - 9.9vw + 28px);background:url(./assets/ebf041a14f2c078dcf05432c28ef748c.jpg) center 62%/cover no-repeat,#3d35a1}
+.ticket{background:#f5d565;-webkit-mask:radial-gradient(circle 11px at left center,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at right center,#0000 97%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 11px at left center,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at right center,#0000 97%,#000) right/51% 100% no-repeat}
+.ticket:hover{background:#fbe38c;color:#1f1b5c}
+.ticket:focus-visible{background:#fff1b8;outline:none;text-decoration:underline}
+</style>
+</helmet>
+<div class="night" style="position: relative; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; padding-top: clamp(28px, 7vh, 72px); padding-left: 24px; padding-right: 24px; font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; color: #f4f1ff; text-align: center; -webkit-font-smoothing: antialiased">
+
+<main style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 24px; min-height: 0">
+
+<div style="flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center">
+<h1 style="margin: 0; font-family: 'Young Serif', Georgia, serif; font-weight: 400; font-size: min(19vw, 22vh, 210px); line-height: 0.9; letter-spacing: -0.025em; color: #f5d565">Stardust</h1>
+<p style="margin: clamp(14px, 3vh, 28px) 0 0; font-size: min(5.6vw, 3.4vh, 30px); line-height: 1.3">A 12-hour hackathon for teens in Dubai.</p>
+<p style="margin: 10px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; font-size: min(4.2vw, 2.2vh, 17px); line-height: 1.5; color: #ddd9fb"><span>Ages 13 to 18&nbsp;&nbsp;<span style="font-size: min(4.2vw, 2.2vh, 17px)">|&nbsp; Free</span></span></p>
+<a class="ticket" href="{{formUrl}}" target="_blank" rel="noopener" style="display: inline-flex; align-items: stretch; margin-top: clamp(20px, 4.5vh, 44px); text-align: left; text-decoration: none; color: #1f1b5c; border-radius: 3px">
+<span style="display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 18px 30px 18px 34px">
+<span style="font-family: 'Young Serif', Georgia, serif; font-size: 27px; line-height: 1.05">Sign up</span>
+<span style="font-size: 14px; line-height: 1.2">Admit one stargazer</span>
+</span>
+<span style="display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 14px 32px 14px 28px; border-left: 2px dashed rgba(31, 27, 92, 0.4); font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1.1">
+<span>Dec</span>
+<span style="font-family: 'Young Serif', Georgia, serif; font-weight: 400; font-size: 28px; letter-spacing: 0">19</span>
+</span>
+</a>
+</div>
+
+<p style="margin: 0; font-family: 'Young Serif', Georgia, serif; font-size: min(9vw, 7vh, 72px); line-height: 1.05">Keep reaching for the stars :)</p>
+
+</main>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"formUrl":{"editor":"text","default":"https://forms.fillout.com/t/YOUR_FORM_ID"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return { formUrl: this.props.formUrl ?? 'https://forms.fillout.com/t/YOUR_FORM_ID' };
+}
+}
+</script>
+</body>
+</html>
