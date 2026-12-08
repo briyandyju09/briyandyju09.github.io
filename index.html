@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>ArchiveBIOS · Briyan Dyju</title>
   <meta name="description" content="Briyan Dyju: student, developer, HCB staff. Projects, travel logs and a lo-fi radio, in a BIOS setup utility." />
-  <meta name="theme-color" content="#0000aa" />
+  <meta name="theme-color" content="#b4b4b4" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="ArchiveBIOS · Briyan Dyju" />
   <meta property="og:description" content="Projects, travel logs and a lo-fi radio, in a BIOS setup utility." />
@@ -15,12 +15,12 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 
   <script>
-    /* Apply saved display settings before first paint, so the palette never flashes. */
-    try {
-      var s = JSON.parse(localStorage.getItem('bios-setup') || '{}');
-      if (s.palette) document.documentElement.dataset.palette = s.palette;
-      if (s.scanlines) document.documentElement.dataset.scanlines = 'on';
-    } catch (e) {}
+    /* Apply display settings before first paint, so the palette never flashes.
+       Defaults (Phoenix Grey, scanlines on) match DEFAULTS in bios.js. */
+    var d = document.documentElement, s = {};
+    try { s = JSON.parse(localStorage.getItem('bios-setup') || '{}') || {}; } catch (e) {}
+    d.dataset.palette = s.palette || 'phoenix';
+    if (s.scanlines !== false) d.dataset.scanlines = 'on';
   </script>
   <link rel="preload" href="fonts/vga-9x16.woff" as="font" type="font/woff" crossorigin />
   <link rel="stylesheet" href="bios.css" />

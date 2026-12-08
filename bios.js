@@ -46,9 +46,9 @@
     { id: 'always', name: 'Every load' },
     { id: 'off',    name: 'Disabled' },
   ];
-  const DEFAULTS = { palette: 'award', scanlines: false, post: 'once' };
+  const DEFAULTS = { palette: 'phoenix', scanlines: true, post: 'once' };   // keep in step with the inline script in index.html
   const setup = Object.assign({}, DEFAULTS, readJSON('bios-setup') || {});
-  if (!PALETTES.some(p => p.id === setup.palette)) setup.palette = 'award';
+  if (!PALETTES.some(p => p.id === setup.palette)) setup.palette = DEFAULTS.palette;
   if (!BOOT_MODES.some(m => m.id === setup.post)) setup.post = 'once';
 
   function applySetup() {
@@ -99,7 +99,7 @@
   function baseStatus() {
     if (!booted) return coarse() ? 'Tap anywhere to boot briyan.xyz' : 'Press any key to boot briyan.xyz';
     if (Radio.playing && Radio.track) return `♪ ${Radio.track.title} · ${Radio.track.bpm} BPM · key of ${Radio.track.keyName}`;
-    return 'briyan.xyz booted · F1 lists every key';
+    return `briyan.xyz booted · ${coarse() ? 'tap Radio below' : 'F9'} plays the lo-fi radio`;
   }
   function setStatus(text, ms = 4200) {
     clearTimeout(statusTimer);
@@ -117,7 +117,7 @@
     if (!booted) {
       booted = true;
       const willPlay = Radio.supported && !Radio.paused;
-      setStatus(willPlay ? 'briyan.xyz booted · lo-fi radio on · F9 turns it off' : 'briyan.xyz booted · F1 lists every key', 5200);
+      setStatus(willPlay ? `briyan.xyz booted · lo-fi radio on · ${coarse() ? 'tap Radio' : 'F9'} turns it off` : baseStatus(), 5200);
     }
     if (Radio.playing || Radio.paused || !Radio.supported) { GESTURES.forEach(t => document.removeEventListener(t, onGesture, true)); return; }
     Radio.autostart();
@@ -775,7 +775,7 @@
       ${sec('Setup Options')}
       <div class="list">
         ${item({ n: 'Color Palette', d: `[${esc(pal)}]`, cls: 'opt', label: `Color palette: ${pal}`,
-                 help: '<p>Award Blue is the classic. Phoenix Grey is the other classic. Amber and green are for monochrome monitor people.</p>',
+                 help: '<p>Phoenix Grey is the default. Award Blue is the other classic. Amber and green are for monochrome monitor people.</p>',
                  hint: () => coarse() ? 'Tap to cycle.' : '&lt;Enter&gt; or &lt;+&gt; / &lt;-&gt; cycle.',
                  act: () => setOpt('palette', cycle(PALETTES, setup.palette, 1)), adjust: d => setOpt('palette', cycle(PALETTES, setup.palette, d)) })}
         ${item({ n: 'CRT Scanlines', d: `[${setup.scanlines ? 'Enabled' : 'Disabled'}]`, cls: 'opt',
@@ -994,7 +994,7 @@
       [960,  `Detecting Flash Inventory ...... <span class="w">${repos.length} repos</span>`],
       [1140, `Detecting System Logs .......... <span class="w">${BLOG_POSTS.length} entries, ${photoCount} photos</span>`],
       [1300, `Detecting Travel Map ........... <span class="w">${PLACES.length} places</span>`],
-      [1460, `Detecting Lo-fi Radio .......... <span class="${Radio.supported ? 'g' : 'y'}">${Radio.supported ? 'Web Audio OK' : 'Not available'}</span>`],
+      [1460, `Detecting Lo-fi Radio .......... <span class="${Radio.supported ? 'g' : 'y'}">${Radio.supported ? (Radio.paused ? 'Web Audio OK, muted' : 'Web Audio OK') : 'Not available'}</span>`],
       [1620, `Detecting Weather Probe ........ <span class="w">Dubai, AE</span>`],
     ];
     lines.forEach(([t, html]) => postTimers.push(setTimeout(() => { log.insertAdjacentHTML('beforeend', html + '\n'); }, t)));

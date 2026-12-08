@@ -9,9 +9,11 @@
    This file is only the engine. It has no UI: bios.js drives it
    through window.Radio and listens with Radio.onChange(fn).
 
-   Browsers only allow sound after the visitor does something on the
-   page, so Radio.autostart() is called on the first key press or tap.
-   Pausing is remembered between visits.
+   The radio is muted until the visitor turns it on (F9 or Audio →
+   Radio Power). That choice is remembered: if they turned it on,
+   Radio.autostart() brings it back on their first key press or tap
+   next visit (browsers block sound before one). Turning it off is
+   remembered too.
 ================================================================ */
 (function () {
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -75,7 +77,7 @@
   let ctx = null, master = null, bus = null, analyser = null, noiseBuf = null;
   let track = null, step = 0, nextTime = 0, timer = 0;
   let transitioning = false;
-  let userPaused = store('archive-music') === 'off';
+  let userPaused = store('bios-radio') !== 'on';        // muted unless the visitor opted in
   let volume = 40;
   const savedVol = store('archive-music-vol');
   if (savedVol !== null && savedVol !== '' && !isNaN(+savedVol)) volume = Math.max(0, Math.min(100, +savedVol));
@@ -260,13 +262,13 @@
 
     play() {
       if (!AC) return;
-      userPaused = false; store('archive-music', 'on');
+      userPaused = false; store('bios-radio', 'on');
       ensureStarted();
       resume();
       emit();
     },
     pause() {
-      userPaused = true; store('archive-music', 'off');
+      userPaused = true; store('bios-radio', 'off');
       if (ctx) ctx.suspend();
       emit();
     },
@@ -282,7 +284,7 @@
       if (ctx && !transitioning) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.05);
       emit();
     },
-    /* Called on the visitor's first key press or tap. Starts unless they paused it before. */
+    /* Called on the visitor's first key press or tap. Only starts if they turned the radio on before. */
     autostart() {
       if (!AC || userPaused || api.playing) return false;
       ensureStarted();

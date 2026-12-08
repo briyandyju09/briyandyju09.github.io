@@ -34,10 +34,10 @@ It works with the keyboard like a real BIOS, with a mouse, and with touch.
 - **Logs** — blog list and a reader with a photo viewer (buttons, `[` `]` keys, or swipe). Single- and multi-day posts. Each post has its own URL (`#logs/post-002`).
 - **Travel** — places on the dot-matrix map, a blinking marker and a dotted flight path from home for the selected place, distance from Dubai, and a link to OpenStreetMap.
 - **Audio** — the lo-fi radio (power, volume, skip, now playing, a block-bar spectrum visualiser) and the Spotify playlist in a dialog.
-- **Exit** — Save & Exit (shutdown screen), Load Setup Defaults, Reboot (replays the POST), and setup options: colour palette (Award Blue, Phoenix Grey, Amber Mono, Green Phosphor), CRT scanlines, and when to show the boot screen. Saved in `localStorage`.
+- **Exit** — Save & Exit (shutdown screen), Load Setup Defaults, Reboot (replays the POST), and setup options: colour palette (Phoenix Grey by default, Award Blue, Amber Mono, Green Phosphor), CRT scanlines (on by default), and when to show the boot screen. Saved in `localStorage`.
 - **POST boot screen** — a short power-on self test, once per visit by default. Any key or tap skips it. Skipped when the OS asks for reduced motion.
 - **Header** — Dubai time and live temperature.
-- **"Press any key to boot"** — the first key press or tap also starts the lo-fi radio (browsers block sound until then). If you paused it on an earlier visit, it stays off.
+- **Sound is opt-in** — the lo-fi radio stays muted until the visitor turns it on (F9, or Audio → Radio Power). That choice is remembered: someone who turned it on gets it back on their first key press or tap next visit (browsers block sound before one), and turning it off sticks too.
 - **Phones** — below 760px wide (or on short landscape screens) the page scrolls, the help panel moves under the list, the tab bar sticks to the top and the key bar becomes a dock with Prev / F9 Radio / F10 Exit / Next. On touch screens, travel places select on the first tap and open on the second.
 
 ### Keys
@@ -74,7 +74,7 @@ Pushing to `main` deploys automatically via GitHub Pages to the domain in `CNAME
 - **Profile, boot priority, places, links:** `data.js`.
 - **Blog posts:** `blogs.js` (`BLOG_POSTS`), newest first.
 - **Projects:** nothing to edit; they come from `GITHUB_USERNAME`'s public repos. Hide a repo with `PROJECTS_EXCLUDE`, give it a shorter one-line description or a custom tag in `PROJECT_NOTES`, and choose the five on the Main tab with `FEATURED_REPOS`.
-- **Palettes:** the CSS variables at the top of `bios.css`, one block per palette. To add one, add a block and an entry in `PALETTES` in `bios.js`.
+- **Palettes:** the CSS variables at the top of `bios.css`, one block per palette. To add one, add a block and an entry in `PALETTES` in `bios.js`. The default palette and scanlines are set in `DEFAULTS` in `bios.js` and in the small inline script in `index.html` (which applies them before first paint); change both together.
 - **Share card:** `og.png` (1200 x 630) is a screenshot of the Main tab.
 
 ### Vision Board Studio (`/vision`)

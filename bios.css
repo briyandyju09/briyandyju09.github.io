@@ -11,7 +11,6 @@
 }
 
 /* ── palettes ──────────────────────────────────────────────────── */
-:root,
 :root[data-palette="award"] {
   --bg: #0000aa;      /* screen */
   --fg: #ffffff;      /* titles, values */
@@ -31,6 +30,8 @@
   --glow: none;
   color-scheme: dark;
 }
+/* Phoenix Grey is the default palette */
+:root,
 :root[data-palette="phoenix"] {
   --bg: #b4b4b4;
   --fg: #000088;
