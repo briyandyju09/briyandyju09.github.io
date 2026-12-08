@@ -1,35 +1,61 @@
 # The Briyan Archive
 
-> My personal website — a braindump on the internet, styled as a retro desktop OS. Live at [briyan.xyz](https://briyan.xyz/).
+> My personal website, styled as a BIOS setup utility: ArchiveBIOS. Live at [briyan.xyz](https://briyan.xyz/).
 
 ## Stack
 
 - **Frontend:** hand-written HTML, CSS, and vanilla JavaScript (no framework, no build step)
-- **Map:** [Leaflet](https://leafletjs.com/) 1.9.4 + Esri grey canvas tiles
-- **Data:** [Open-Meteo](https://open-meteo.com/) (weather), [GitHub REST API](https://docs.github.com/en/rest) (projects), Spotify embed
-- **Design:** the Gumdrop design language: cream cards with thick ink outlines and hard offset shadows, glossy bubbles, one lime action colour, a yellow marker on one headline phrase, everything leaning a little off-kilter
-- **Fonts:** Bricolage Grotesque and Space Grotesk, bundled in `fonts/` (no Google Fonts request)
-- **Colours:** Day and Night tokens in `tokens.css` (follows the OS)
+- **Data:** [Open-Meteo](https://open-meteo.com/) (Dubai weather), [GitHub REST API](https://docs.github.com/en/rest) (projects), Spotify embed
+- **Map:** a dot-matrix world map drawn on a canvas from a land mask in `worldmap.js` (rasterised from [Natural Earth](https://www.naturalearthdata.com/) 1:110m land, public domain). No map tiles, no Leaflet.
+- **Font:** IBM VGA 9x16 from VileR's [Ultimate Oldschool PC Font Pack](https://int10h.org/oldschool-pc-fonts/), bundled as `fonts/vga-9x16.woff` (CC BY-SA 4.0, licence in `fonts/LICENSE-vga-font.txt`). It is pixel-exact at 16px.
 - **Hosting:** GitHub Pages with a custom domain (`CNAME` → briyan.xyz)
 
 ## Description
 
-A personal site presented as a draggable desktop operating system. Desktop icons open
-"windows" (Home, About, Spotify, Map, Blog, Projects) that you can move and focus, plus an
-always-on weather widget. Content — blog posts — lives in `blogs.js`; the window manager, drag
-logic, map, projects, and widgets live in `script.js`. Below 768px, windows pin to a fixed
-near-full-screen slot instead of being draggable.
+The site is a BIOS setup screen. Six tabs (Main, Projects, Logs, Travel, Audio, Exit) hold
+selectable rows; the right-hand **Item Specific Help** panel explains whatever is selected.
+It works with the keyboard like a real BIOS, with a mouse, and with touch.
+
+| File | What it is |
+| --- | --- |
+| `index.html` | The page shell: header, tabs, frame, key bar, POST and shutdown screens |
+| `bios.css` | All styling, including the four palettes and the phone layout |
+| `bios.js` | The engine: tabs, selection, help panel, keyboard, routing, POST, dialogs, map, visualiser |
+| `data.js` | Content: profile, boot priority, featured repos, project notes, places, links |
+| `blogs.js` | Blog posts ("System Logs") |
+| `radio.js` | The lo-fi radio engine (Web Audio, no UI of its own) |
+| `worldmap.js` | Land mask for the travel map |
+| `404.html` | "Boot device not found" page |
 
 ## Features
 
-- **Desktop-OS UI** — draggable, focusable windows with a top bar and live clock.
-- **Travel map** — Leaflet map of places I've been, with custom markers and popups. Uses Esri's grey basemaps (light and dark), since OpenStreetMap's volunteer tile servers block sites that don't meet their tile usage policy.
-- **Blog** — a list view and post viewer (single- and multi-day posts, image carousels), driven from `blogs.js`.
-- **Projects** — live list of my public GitHub repos (name, description, language, stars, last pushed), fetched from the GitHub API — stays current automatically as I ship things.
-- **Spotify embed** — current playlist rotation.
-- **Live weather widget** — current Dubai conditions from Open-Meteo.
-- **Lo-fi player** — a widget that invents its own soft lo-fi in the browser (`music.js`, Web Audio, nothing to download), with a random title for every track. It starts on the first tap or click if the browser blocks autoplay.
-- **Dock on phones** — below 768px the site opens to an empty desktop with a dock at the bottom (a lime tile marks an open app); tap an app to open it, drag windows by their title bar.
+- **Main** — profile fields, boot priority, "Recently Flashed" projects and the latest logs. "Currently" shows the track name while the radio plays.
+- **Projects** — every public repo, live from GitHub (newest push first), cached in `localStorage` for 20 minutes to stay under the API rate limit, with a built-in offline copy if GitHub can't be reached.
+- **Logs** — blog list and a reader with a photo viewer (buttons, `[` `]` keys, or swipe). Single- and multi-day posts. Each post has its own URL (`#logs/post-002`).
+- **Travel** — places on the dot-matrix map, a blinking marker and a dotted flight path from home for the selected place, distance from Dubai, and a link to OpenStreetMap.
+- **Audio** — the lo-fi radio (power, volume, skip, now playing, a block-bar spectrum visualiser) and the Spotify playlist in a dialog.
+- **Exit** — Save & Exit (shutdown screen), Load Setup Defaults, Reboot (replays the POST), and setup options: colour palette (Award Blue, Phoenix Grey, Amber Mono, Green Phosphor), CRT scanlines, and when to show the boot screen. Saved in `localStorage`.
+- **POST boot screen** — a short power-on self test, once per visit by default. Any key or tap skips it. Skipped when the OS asks for reduced motion.
+- **Header** — Dubai time and live temperature.
+- **"Press any key to boot"** — the first key press or tap also starts the lo-fi radio (browsers block sound until then). If you paused it on an earlier visit, it stays off.
+- **Phones** — below 760px wide (or on short landscape screens) the page scrolls, the help panel moves under the list, the tab bar sticks to the top and the key bar becomes a dock with Prev / F9 Radio / F10 Exit / Next. On touch screens, travel places select on the first tap and open on the second.
+
+### Keys
+
+| Key | Does |
+| --- | --- |
+| ↑ ↓ | Select an item (scroll in a log) |
+| Enter | Open the selected item |
+| ← → | Switch tab |
+| 1 – 6 | Jump to a tab |
+| + / - | Change a setting or the volume |
+| [ ] | Flip photos in a log |
+| Esc | Back / close a dialog |
+| F1 | Key help |
+| F9 | Lo-fi radio on / off |
+| F10 | Save & exit |
+
+URLs: `#projects`, `#logs`, `#logs/<post-id>`, `#travel`, `#audio`, `#exit`.
 
 ## How to Build / Run
 
@@ -41,24 +67,21 @@ python -m http.server 8000
 # then open http://localhost:8000
 ```
 
-Or just open `index.html` in a browser. Pushing to `main` deploys automatically via GitHub
-Pages to the domain in `CNAME`.
+Pushing to `main` deploys automatically via GitHub Pages to the domain in `CNAME`.
 
 ### Editing content
 
-- **Blog posts:** edit `blogs.js` (`BLOG_POSTS`).
-- **Places on the map:** edit `PLACES_IVE_BEEN` in `script.js`.
-- **Projects:** nothing to edit — it pulls straight from `GITHUB_USERNAME`'s public repos in `script.js`. To hide a repo from the list, add its name to `PROJECTS_EXCLUDE`.
-- **Icons:** an SVG sprite in `index.html`, drawn as round-capped ink outlines with one yellow accent (classes `.ic`, `.ic-f`, `.ic-h` in `style.css`).
-- **Wallpaper:** the page ground is a CSS gradient; `wallpaper.js` paints the big glossy bubbles at the screen edges onto a canvas. Edit the `BUBBLES` list there to move or recolour them.
-- **Colours, type and spacing:** all Gumdrop tokens live in `tokens.css`; components are in `style.css`.
-- **Share card:** replace `og.png` (1200 x 630).
+- **Profile, boot priority, places, links:** `data.js`.
+- **Blog posts:** `blogs.js` (`BLOG_POSTS`), newest first.
+- **Projects:** nothing to edit; they come from `GITHUB_USERNAME`'s public repos. Hide a repo with `PROJECTS_EXCLUDE`, give it a shorter one-line description or a custom tag in `PROJECT_NOTES`, and choose the five on the Main tab with `FEATURED_REPOS`.
+- **Palettes:** the CSS variables at the top of `bios.css`, one block per palette. To add one, add a block and an entry in `PALETTES` in `bios.js`.
+- **Share card:** `og.png` (1200 x 630) is a screenshot of the Main tab.
 
 ### Vision Board Studio (`/vision`)
 
 An interactive digital scrapbook at [briyan.xyz/vision](https://briyan.xyz/vision/). Pin photos, polaroids, notes, stickers, tape and pins on textured paper, connect goals with red string, attach goals and milestones to objects, and export the board as PNG, JPEG, PDF or a wallpaper.
 
-- **Look:** the editor uses the Gumdrop design language (same as `/plan`: cream cards, ink outlines, hard shadows, lime action colour). The board itself is the scrapbook: paper grain, torn edges, washi tape, pushpins, red thread. It shares no CSS with the main site.
+- **Look:** the editor uses the Gumdrop design language (same as `/plan`: cream cards, ink outlines, hard shadows, lime action colour), which was the main site's previous look. The board itself is the scrapbook: paper grain, torn edges, washi tape, pushpins, red thread. It shares no CSS with the main site.
 - **Stack:** static files in `vision/` (`index.html`, `css/`, `js/`, `fonts/`), plain scripts, no build step. The board is rendered as SVG, and the same markup is used for the canvas, thumbnails and export.
 - **Saving:** boards and pictures are stored in the browser (IndexedDB), on that device only. Back up a board to a `.json` file from the `...` menu and restore it anywhere. Nothing is uploaded.
 - **Pictures:** upload, drop, paste, add by URL, or search Wikimedia Commons (open licences, credit saved on the photo). The built-in sample art is generated in the browser.

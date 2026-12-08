@@ -1,31 +1,20 @@
 /* ================================================================
-   music.js: a tiny lo-fi radio that makes its own music.
+   radio.js: a tiny lo-fi radio that makes its own music.
    ────────────────────────────────────────────────────────────────
    Nothing is downloaded. Each track is invented in the browser with
    the Web Audio API: a random key, a random jazzy chord loop, a soft
    electric piano, a sleepy bass, a dusty drum groove, vinyl crackle,
-   plus a random title. It plays quietly in the background.
+   plus a random title.
+
+   This file is only the engine. It has no UI: bios.js drives it
+   through window.Radio and listens with Radio.onChange(fn).
 
    Browsers only allow sound after the visitor does something on the
-   page, so if autoplay is blocked the player waits and starts on the
-   first tap, click or key press anywhere (except the widget itself).
-   Closing the widget stops the music. Pausing is remembered.
+   page, so Radio.autostart() is called on the first key press or tap.
+   Pausing is remembered between visits.
 ================================================================ */
 (function () {
-  const win = document.getElementById('win-music');
-  if (!win) return;
-
-  const $ = id => document.getElementById(id);
-  const elTitle = $('music-title'), elMeta = $('music-meta');
-  const btnPlay = $('music-play'), btnNext = $('music-next'), vol = $('music-volume');
   const AC = window.AudioContext || window.webkitAudioContext;
-
-  if (!AC) {
-    elTitle.textContent = 'No sound here';
-    elMeta.textContent = 'this browser can’t make audio';
-    btnPlay.disabled = btnNext.disabled = true;
-    return;
-  }
 
   function store(key, value) {
     try {
@@ -43,7 +32,7 @@
   const NOUN = ['Window', 'Bus Ride', 'Lanterns', 'Coffee', 'Letters', 'Skyline', 'Cassette', 'Streetlight',
                 'Balcony', 'Train', 'Daydream', 'Polaroid', 'Laundromat', 'Tea', 'Rooftop', 'Postcards',
                 'Sunday', 'Umbrella'];
-  const KEYS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+  const KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 
   /* ── harmony ───────────────────────────────────────────────── */
   const QUAL = { maj7: [0, 4, 7, 11], min7: [0, 3, 7, 10], dom7: [0, 4, 7, 10], min9: [0, 3, 7, 10, 14], maj9: [0, 4, 7, 11, 14] };
@@ -82,12 +71,19 @@
       .sort((a, b) => a - b);
   }
 
-  /* ── audio graph ───────────────────────────────────────────── */
+  /* ── state ─────────────────────────────────────────────────── */
   let ctx = null, master = null, bus = null, analyser = null, noiseBuf = null;
   let track = null, step = 0, nextTime = 0, timer = 0;
-  let transitioning = false, userPaused = store('archive-music') === 'off';
+  let transitioning = false;
+  let userPaused = store('archive-music') === 'off';
+  let volume = 40;
+  const savedVol = store('archive-music-vol');
+  if (savedVol !== null && savedVol !== '' && !isNaN(+savedVol)) volume = Math.max(0, Math.min(100, +savedVol));
 
-  const level = () => 2.2 * Math.pow(vol.value / 100, 2);      // quiet by design: the default (40) sits around -33 dBFS
+  const listeners = new Set();
+  const emit = () => listeners.forEach(fn => { try { fn(api); } catch (e) { console.error(e); } });
+
+  const level = () => 2.2 * Math.pow(volume / 100, 2);      // quiet by design: the default (40) sits around -33 dBFS
 
   function impulse(seconds, decay) {
     const len = Math.floor(ctx.sampleRate * seconds);
@@ -119,12 +115,12 @@
     dry.connect(comp); wet.connect(comp);
     comp.connect(master);
 
-    const limiter = ctx.createDynamicsCompressor();     // keeps the volume slider from ever clipping
+    const limiter = ctx.createDynamicsCompressor();     // keeps the volume from ever clipping
     limiter.threshold.value = -4; limiter.knee.value = 0; limiter.ratio.value = 20;
     limiter.attack.value = 0.003; limiter.release.value = 0.1;
     master.connect(limiter); limiter.connect(ctx.destination);
 
-    analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
+    analyser = ctx.createAnalyser(); analyser.fftSize = 512; analyser.smoothingTimeConstant = 0.82;
     limiter.connect(analyser);
 
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
@@ -144,8 +140,7 @@
     src.connect(hp); hp.connect(vg); vg.connect(dry);
     src.start();
 
-    ctx.onstatechange = () => { updateUI(); if (ctx.state === 'running') disarm(); };
-    window.__lofi = { get ctx() { return ctx; }, get analyser() { return analyser; }, get track() { return track; } };
+    ctx.onstatechange = emit;
   }
 
   /* ── voices ────────────────────────────────────────────────── */
@@ -221,6 +216,7 @@
   function tick() {
     if (!ctx || ctx.state !== 'running' || transitioning || !track) return;
     const stepDur = 60 / track.bpm / 2;
+    if (nextTime < ctx.currentTime) nextTime = ctx.currentTime + 0.05;   // after a long suspend, don't burst
     while (nextTime < ctx.currentTime + 0.4) {
       playStep(step, nextTime);
       nextTime += stepDur; step++;
@@ -235,7 +231,7 @@
     transitioning = false;
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.setTargetAtTime(level(), ctx.currentTime, 0.6);
-    updateUI();
+    emit();
   }
 
   /* fade out, then invent a new track */
@@ -251,81 +247,51 @@
     if (!ctx) { buildGraph(); timer = setInterval(tick, 90); }
     if (!track) startTrack();
   }
+  const resume = () => ctx.resume().catch(() => {});
 
-  /* ── autoplay handling ─────────────────────────────────────── */
-  const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'];
-  let armed = false;
-  function onGesture(ev) {
-    if (win.contains(ev.target)) return;               // the widget's own buttons decide for themselves
-    if (userPaused) { disarm(); return; }
-    ensureStarted();
-    ctx.resume().catch(() => {});
-  }
-  function arm() {
-    if (armed) return;
-    armed = true;
-    GESTURES.forEach(e => document.addEventListener(e, onGesture, true));
-  }
-  function disarm() {
-    if (!armed) return;
-    armed = false;
-    GESTURES.forEach(e => document.removeEventListener(e, onGesture, true));
-  }
+  /* ── public API ────────────────────────────────────────────── */
+  const api = {
+    supported: !!AC,
+    get playing() { return !!ctx && ctx.state === 'running'; },
+    get paused() { return userPaused; },
+    get track() { return track; },
+    get volume() { return volume; },
+    get analyser() { return analyser; },
 
-  /* ── ui ────────────────────────────────────────────────────── */
-  function updateUI() {
-    const running = !!ctx && ctx.state === 'running';
-    win.classList.toggle('playing', running);
-    elTitle.textContent = track ? track.title : 'Warming up…';
-    const info = track ? `${track.bpm} bpm · key of ${track.keyName}` : 'made up on the spot';
-    elMeta.textContent = running ? info : (userPaused ? `paused · ${info}` : 'tap anywhere to start');
-    btnPlay.setAttribute('aria-label', running ? 'Pause' : 'Play');
-    const use = btnPlay.querySelector('use');
-    if (use) use.setAttribute('href', running ? '#ic-pause' : '#ic-play');
-  }
-
-  btnPlay.addEventListener('click', () => {
-    if (ctx && ctx.state === 'running') {
-      userPaused = true; store('archive-music', 'off');
-      ctx.suspend();
-    } else {
+    play() {
+      if (!AC) return;
       userPaused = false; store('archive-music', 'on');
       ensureStarted();
-      ctx.resume().catch(() => {});
-    }
-    updateUI();
-  });
+      resume();
+      emit();
+    },
+    pause() {
+      userPaused = true; store('archive-music', 'off');
+      if (ctx) ctx.suspend();
+      emit();
+    },
+    toggle() { api.playing ? api.pause() : api.play(); },
+    next() {
+      if (!AC) return;
+      api.play();
+      swapTrack(0.5);
+    },
+    setVolume(v) {
+      volume = Math.max(0, Math.min(100, Math.round(v)));
+      store('archive-music-vol', volume);
+      if (ctx && !transitioning) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.05);
+      emit();
+    },
+    /* Called on the visitor's first key press or tap. Starts unless they paused it before. */
+    autostart() {
+      if (!AC || userPaused || api.playing) return false;
+      ensureStarted();
+      resume();
+      return true;
+    },
+    reset() { api.setVolume(40); },
+    onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+  };
 
-  btnNext.addEventListener('click', () => {
-    userPaused = false; store('archive-music', 'on');
-    ensureStarted();
-    ctx.resume().catch(() => {});
-    swapTrack(0.5);
-  });
-
-  const savedVol = store('archive-music-vol');
-  if (savedVol !== null && !isNaN(+savedVol)) vol.value = savedVol;
-  vol.addEventListener('input', () => {
-    store('archive-music-vol', vol.value);
-    if (ctx && !transitioning) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.05);
-  });
-
-  /* closing the widget stops the music (reload to bring it back) */
-  let wasOpen = win.classList.contains('window-open');
-  new MutationObserver(() => {
-    const open = win.classList.contains('window-open');
-    if (wasOpen && !open && ctx && ctx.state === 'running') {
-      ctx.suspend();
-      userPaused = true;                               // not saved: the next visit starts playing again
-    }
-    wasOpen = open;
-  }).observe(win, { attributes: true, attributeFilter: ['class'] });
-
-  /* ── go ────────────────────────────────────────────────────── */
-  updateUI();
-  if (!userPaused) {
-    ensureStarted();
-    ctx.resume().catch(() => {});
-    setTimeout(() => { if (ctx.state !== 'running') arm(); }, 250);
-  }
+  window.Radio = api;
 })();
